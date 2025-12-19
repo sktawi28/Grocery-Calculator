@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<!-- Initial state is Light Mode and Arabic (rtl) -->
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-key="appTitle">حاسبة المقاضي</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+       <!-- Google AdSense verification code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6212728961085608"
+        crossorigin="anonymous"></script>
+
+    <style>
+        /* Base styles for smooth transition and scrollbar */
+        :root {
+            --bg-color-light: #f9fafb; /* gray-50 */
+            --bg-color-dark: #1f2937;  /* gray-800 */
+        }
+        body {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Custom scrollbar for aesthetic purposes */
+        #prices-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        #prices-container::-webkit-scrollbar-thumb {
+            background-color: #9ca3af; /* gray-400 */
+            border-radius: 4px;
+        }
+        #prices-container::-webkit-scrollbar-track {
+            background: #f3f4f6; /* gray-100 */
+        }
+        /* Dark mode scrollbar styles */
+        .dark #prices-container::-webkit-scrollbar-thumb {
+            background-color: #4b5563; /* gray-600 */
+        }
+        .dark #prices-container::-webkit-scrollbar-track {
+            background: #374151; /* gray-700 */
+        }
+        /* Custom focus ring color */
+        input:focus {
+            --tw-ring-color: #10b981; /* emerald-500 */
+        }
+        /* Style for the budget warning message */
+        .budget-warning {
+            transition: all 0.3s ease-in-out;
+        }
+        /* Icon styling */
+        .currency-icon {
+            height: 1.25rem;
+            width: auto;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .dark .currency-icon {
+            filter: invert(1) brightness(2);
+        }
+    </style>
+    <script>
+        // Tailwind configuration for custom colors and Inter font
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode based on 'dark' class on <html>
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-green': '#10b981', // emerald-500
+                        'secondary-blue': '#3b82f6', // blue-500
+                        'dark-bg': '#1f2937',
+                        'dark-card': '#374151',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-dark-bg min-h-screen p-4 flex items-center justify-center font-sans">
+
+    <!-- Header and Controls -->
+    <div class="fixed top-0 inset-x-0 bg-white dark:bg-gray-700 shadow-md p-4 flex justify-center z-10">
+        <div class="w-full max-w-lg flex justify-between items-center space-x-4 space-x-reverse">
+            <!-- Dark Mode Toggle -->
+            <button id="theme-toggle" class="p-2 rounded-full bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-500 transition duration-200" title="تبديل الوضع">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 theme-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            </button>
+            
+            <!-- Language Toggle -->
+            <button id="lang-toggle" class="px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 font-semibold hover:bg-gray-200 dark:hover:bg-gray-500 transition duration-200" data-lang-key="langButton">
+                English
+            </button>
+
+            <!-- History Toggle -->
+            <button id="history-toggle" class="p-2 rounded-full bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-500 transition duration-200" data-lang-key="historyButton" title="السجل السابق">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- Main Application Card (p-20 added to offset header) -->
+    <div class="w-full max-w-lg bg-white dark:bg-dark-card rounded-xl shadow-2xl p-6 md:p-8 space-y-6 mt-20">
+
+        <h1 class="text-3xl font-bold text-center text-gray-800 dark:text-gray-100 border-b dark:border-gray-600 pb-4 mb-4" data-lang-key="appTitle">
+            حاسبة المقاضي
+        </h1>
+
+        <!-- Budget Input -->
+        <div class="space-y-3 p-3 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg">
+            <label for="budget-amount" class="text-blue-700 dark:text-blue-300 text-lg font-semibold block" data-lang-key="budgetLabel">الميزانية المحددة :</label>
+            <input type="number" id="budget-amount" min="0" step="1"
+                   class="w-full p-3 border-2 border-blue-300 dark:border-blue-600 rounded-lg text-xl text-center transition duration-200 focus:border-secondary-blue focus:ring-1 focus:ring-secondary-blue bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
+                   data-lang-placeholder="budgetPlaceholder" placeholder="0.00">
+        </div>
+
+        <!-- Tax Rate Input (REMOVED) -->
+
+        <!-- Price Inputs Section -->
+        <div>
+            <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-3" data-lang-key="pricesTitle">أسعار المنتجات</h2>
+            <div id="prices-container" class="space-y-3 max-h-64 overflow-y-auto pr-2 pl-1">
+                <!-- Price inputs will appear here -->
+            </div>
+            
+            <button id="add-item-btn"
+                    class="mt-4 w-full flex items-center justify-center p-3 text-white bg-primary-green hover:bg-emerald-600 rounded-lg transition duration-200 shadow-md">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span data-lang-key="addItemButton">أضف منتج جديد</span>
+            </button>
+        </div>
+
+        <!-- Calculate Button -->
+        <button id="calculate-btn"
+                class="w-full p-4 text-xl font-bold text-white bg-secondary-blue hover:bg-blue-600 rounded-lg transition duration-200 shadow-lg transform hover:scale-[1.01] active:scale-[0.99]">
+            <span data-lang-key="calculateButton">احسب الإجمالي</span>
+        </button>
+
+        <!-- Results Display Area -->
+        <div id="results-area" class="bg-gray-100 dark:bg-gray-700 p-5 rounded-xl shadow-inner space-y-3 border border-gray-200 dark:border-gray-600">
+            <h2 class="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-4" data-lang-key="summaryTitle">ملخص الحساب</h2>
+            
+            <!-- Grand Total (Now represents the final subtotal) -->
+            <div class="flex justify-between items-center text-gray-800 dark:text-gray-100 text-xl pt-2 border-b dark:border-gray-600 pb-2">
+                <span class="font-extrabold" data-lang-key="totalLabel">الإجمالي الكلي:</span>
+                <span id="grand-total-result" class="font-extrabold text-3xl text-secondary-blue dark:text-blue-400">0.00</span>
+            </div>
+
+            <!-- Budget Remaining Result -->
+            <div class="flex justify-between items-center text-gray-800 dark:text-gray-100 text-xl pt-2">
+                <span class="font-extrabold" data-lang-key="remainingLabel">المتبقي من الميزانية:</span>
+                <span id="budget-remaining-result" class="font-extrabold text-2xl text-gray-700 dark:text-gray-300">0.00</span>
+            </div>
+            
+            <!-- Budget Warning Message -->
+            <div id="budget-warning-message" class="budget-warning text-center text-red-700 font-bold hidden p-2 bg-red-100 border border-red-300 rounded-lg dark:bg-red-900 dark:text-red-300 dark:border-red-700">
+                <span data-lang-key="budgetWarning">⚠️ لقد تجاوزت حد الميزانية المحددة!</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <div class="flex justify-between items-center border-b dark:border-gray-600 pb-3">
+                <h3 class="text-2xl font-bold text-gray-800 dark:text-gray-100" data-lang-key="historyTitle">السجل السابق</h3>
+                <button id="close-history-btn" class="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition duration-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <ul id="history-list" class="space-y-3 max-h-80 overflow-y-auto">
+                <!-- History items will be injected here -->
+            </ul>
+            <button id="clear-history-btn" class="w-full p-2 text-white bg-red-500 hover:bg-red-600 rounded-lg transition duration-200" data-lang-key="clearHistory">
+                مسح السجل
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- Translation Data ---
+        const translations = {
+            ar: {
+                appTitle: "حاسبة المقاضي",
+                budgetLabel: "الميزانية المحددة :",
+                budgetPlaceholder: "أدخل ميزانيتك هنا",
+                pricesTitle: "أسعار المنتجات",
+                addItemButton: "أضف منتج جديد",
+                calculateButton: "احسب الإجمالي",
+                summaryTitle: "ملخص الحساب",
+                totalLabel: "الإجمالي الكلي:",
+                remainingLabel: "المتبقي من الميزانية:",
+                budgetWarning: "⚠️ لقد تجاوزت حد الميزانية المحددة!",
+                historyTitle: "السجل السابق",
+                historyButton: "السجل السابق",
+                clearHistory: "مسح السجل",
+                langButton: "English",
+                productNamePlaceholder: "اسم المنتج (اختياري)",
+                productPricePlaceholder: "سعر الوحدة",
+                productQuantityPlaceholder: "الكمية",
+                noHistory: "لا يوجد سجلات سابقة.",
+                currency: `<img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" class="currency-icon ml-1" alt="ر.س">`,
+            },
+            en: {
+                appTitle: "Grocery Calculator",
+                budgetLabel: "Set Budget :",
+                budgetPlaceholder: "Enter your budget here",
+                pricesTitle: "Product Prices",
+                addItemButton: "Add New Item",
+                calculateButton: "Calculate Total",
+                summaryTitle: "Calculation Summary",
+                totalLabel: "Grand Total:",
+                remainingLabel: "Budget Remaining:",
+                budgetWarning: "⚠️ Budget limit exceeded!",
+                historyTitle: "Previous History",
+                historyButton: "History",
+                clearHistory: "Clear History",
+                langButton: "العربية",
+                productNamePlaceholder: "Product Name (Optional)",
+                productPricePlaceholder: "Unit Price",
+                productQuantityPlaceholder: "Quantity",
+                noHistory: "No previous records found.",
+                currency: `<img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" class="currency-icon mr-1" alt="SAR">`,
+            }
+        };
+
+        // --- DOM Elements ---
+        const html = document.documentElement;
+        const pricesContainer = document.getElementById('prices-container');
+        const addItemBtn = document.getElementById('add-item-btn');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const budgetAmountInput = document.getElementById('budget-amount'); 
+        const langToggleBtn = document.getElementById('lang-toggle');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const historyToggleBtn = document.getElementById('history-toggle');
+        const historyModal = document.getElementById('history-modal');
+        const historyList = document.getElementById('history-list');
+        const closeHistoryBtn = document.getElementById('close-history-btn');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+        const grandTotalResult = document.getElementById('grand-total-result'); 
+        const budgetRemainingResult = document.getElementById('budget-remaining-result'); 
+        const budgetWarningMessage = document.getElementById('budget-warning-message'); 
+
+        let currentLang = 'ar';
+        const HISTORY_KEY = 'grocery_history';
+
+        // --- Core Functions ---
+
+        /**
+         * Updates all text elements based on the current language.
+         */
+        function updateText() {
+            const current = translations[currentLang];
+            
+            // Update static text content
+            document.querySelectorAll('[data-lang-key]').forEach(el => {
+                const key = el.getAttribute('data-lang-key');
+                if (current[key]) {
+                    el.textContent = current[key];
+                }
+            });
+
+            // Update placeholders
+            document.querySelectorAll('[data-lang-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-lang-placeholder');
+                if (current[key]) {
+                    el.placeholder = current[key];
+                }
+            });
+
+            // Update dynamic placeholders for item inputs
+            pricesContainer.querySelectorAll('input[data-name-input]').forEach(input => {
+                input.placeholder = current.productNamePlaceholder;
+            });
+            pricesContainer.querySelectorAll('input[data-quantity-input]').forEach(input => {
+                input.placeholder = current.productQuantityPlaceholder;
+            });
+            pricesContainer.querySelectorAll('input[data-price-input]').forEach(input => {
+                const index = Array.from(pricesContainer.children).indexOf(input.closest('.flex-col, .flex-row'));
+                input.placeholder = `${current.productPricePlaceholder} ${index + 1}`;
+            });
+
+            // Set direction and language tag
+            html.setAttribute('lang', currentLang);
+            html.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+            
+            // Re-run calculation to update currency symbols
+            calculateTotal();
+            // Re-render history list if modal is open
+            if (!historyModal.classList.contains('hidden')) {
+                renderHistory();
+            }
+        }
+
+        /**
+         * Adds a new price, name, and quantity input field to the container.
+         */
+        function addPriceInput(nameValue = '', quantityValue = '', priceValue = '') {
+            const index = pricesContainer.children.length;
+            const current = translations[currentLang];
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-2 md:space-x-reverse border-b dark:border-gray-600 pb-3';
+            
+            itemDiv.innerHTML = `
+                <!-- Name Input (Text) -->
+                <input type="text" data-name-input
+                       value="${nameValue}"
+                       class="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-base transition duration-200 focus:border-secondary-blue w-full md:w-1/3 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
+                       placeholder="${current.productNamePlaceholder}">
+                
+                <!-- Quantity Input (Number) -->
+                <input type="number" data-quantity-input
+                       value="${quantityValue}"
+                       min="0" step="1"
+                       class="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-base transition duration-200 focus:border-primary-green w-full md:w-1/5 text-center bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
+                       placeholder="${current.productQuantityPlaceholder}">
+
+                <!-- Price Input (Number) -->
+                <input type="number" data-price-input
+                       value="${priceValue}"
+                       min="0" step="0.01"
+                       class="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-base transition duration-200 focus:border-primary-green w-full md:w-1/4 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
+                       placeholder="${current.productPricePlaceholder} ${index + 1}">
+
+                <!-- Remove Button -->
+                <button type="button" class="remove-item-btn p-2 text-red-500 hover:text-red-700 transition duration-150 rounded-full"
+                        title="حذف المنتج">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            `;
+            
+            itemDiv.querySelector('.remove-item-btn').addEventListener('click', () => {
+                itemDiv.remove();
+                calculateTotal();
+            });
+
+            itemDiv.querySelector('[data-price-input]').addEventListener('input', calculateTotal);
+            itemDiv.querySelector('[data-quantity-input]').addEventListener('input', calculateTotal);
+
+            pricesContainer.appendChild(itemDiv);
+            itemDiv.querySelector('[data-name-input]').focus();
+            calculateTotal();
+        }
+
+        /**
+         * Formats a number as currency using the current language's symbol icon.
+         */
+        const formatCurrency = (amount) => {
+            const currency = translations[currentLang].currency;
+            if (currentLang === 'ar') {
+                return `${amount.toFixed(2)} ${currency}`;
+            } else {
+                return `${currency} ${amount.toFixed(2)}`;
+            }
+        };
+
+        /**
+         * Calculates the total price and budget remaining.
+         */
+        function calculateTotal() {
+            const priceInputs = document.querySelectorAll('[data-price-input]');
+            let subtotal = 0;
+
+            priceInputs.forEach(input => {
+                const itemDiv = input.closest('.flex-col, .flex-row');
+                const quantityInput = itemDiv.querySelector('[data-quantity-input]');
+                
+                const unitPrice = parseFloat(input.value) || 0;
+                const quantity = parseInt(quantityInput.value) || 0; 
+                
+                const itemTotal = Math.max(0, unitPrice) * Math.max(0, quantity); 
+                subtotal += itemTotal;
+            });
+            
+            const grandTotal = subtotal;
+            const budget = parseFloat(budgetAmountInput.value) || 0;
+            const remaining = budget - grandTotal;
+
+            grandTotalResult.innerHTML = formatCurrency(grandTotal);
+            
+            if (budget > 0) {
+                budgetRemainingResult.innerHTML = formatCurrency(Math.abs(remaining));
+                if (remaining < 0) {
+                    budgetWarningMessage.classList.remove('hidden');
+                    budgetRemainingResult.classList.remove('text-primary-green', 'text-gray-700', 'dark:text-gray-300');
+                    budgetRemainingResult.classList.add('text-red-500', 'dark:text-red-400');
+                } else {
+                    budgetWarningMessage.classList.add('hidden');
+                    budgetRemainingResult.classList.remove('text-red-500', 'text-gray-700', 'dark:text-red-400');
+                    budgetRemainingResult.classList.add('text-primary-green');
+                }
+            } else {
+                budgetWarningMessage.classList.add('hidden');
+                budgetRemainingResult.classList.remove('text-primary-green', 'text-red-500', 'dark:text-red-400');
+                budgetRemainingResult.classList.add('text-gray-700', 'dark:text-gray-300');
+                budgetRemainingResult.innerHTML = formatCurrency(0.00); 
+            }
+        }
+        
+        // --- History Logic ---
+
+        function loadHistory() {
+            try {
+                const history = localStorage.getItem(HISTORY_KEY);
+                return history ? JSON.parse(history) : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function saveHistory(budget, total) {
+            const history = loadHistory();
+            const items = Array.from(pricesContainer.querySelectorAll('.flex-col, .flex-row')).map(itemDiv => {
+                const nameInput = itemDiv.querySelector('[data-name-input]');
+                const priceInput = itemDiv.querySelector('[data-price-input]');
+                const quantityInput = itemDiv.querySelector('[data-quantity-input]');
+                const unitPrice = parseFloat(priceInput.value) || 0;
+                const quantity = parseInt(quantityInput.value) || 0;
+                return {
+                    name: nameInput.value || translations[currentLang].productNamePlaceholder,
+                    price: unitPrice,
+                    quantity: quantity,
+                    total: unitPrice * quantity,
+                };
+            }).filter(item => item.total > 0);
+
+            const newRecord = {
+                id: Date.now(),
+                date: new Date().toLocaleString(currentLang === 'ar' ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }),
+                budget: budget,
+                total: total,
+                items: items,
+            };
+
+            history.unshift(newRecord);
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+        }
+
+        function renderHistory() {
+            const history = loadHistory();
+            const current = translations[currentLang];
+            historyList.innerHTML = '';
+
+            if (history.length === 0) {
+                historyList.innerHTML = `<li class="text-center text-gray-500 dark:text-gray-400">${current.noHistory}</li>`;
+                return;
+            }
+
+            history.forEach(record => {
+                const isExceeded = record.budget > 0 && record.total > record.budget;
+                const remaining = record.budget - record.total;
+                const itemHtml = record.items.map(item => `
+                    <li class="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                        <span>${item.name} (${item.quantity} x ${formatCurrency(item.price)}):</span>
+                        <span class="font-medium">${formatCurrency(item.total)}</span>
+                    </li>
+                `).join('');
+
+                const budgetDisplay = record.budget > 0 
+                    ? `<div class="flex justify-between text-sm ${isExceeded ? 'text-red-500' : 'text-primary-green'}">
+                        <span>${current.remainingLabel}</span>
+                        <span class="font-bold">${formatCurrency(Math.abs(remaining))} ${isExceeded ? ' (' + current.budgetWarning.split(' ')[0] + ')' : ''}</span>
+                       </div>`
+                    : `<div class="text-sm text-gray-500 dark:text-gray-400">(${current.budgetLabel.replace(':', '').trim()} 0)</div>`;
+
+                const li = document.createElement('li');
+                li.className = 'p-4 border dark:border-gray-600 rounded-lg shadow-sm space-y-2 bg-gray-50 dark:bg-gray-700';
+                li.innerHTML = `
+                    <div class="font-bold text-gray-800 dark:text-gray-100 border-b dark:border-gray-500 pb-1">${record.date}</div>
+                    <div class="text-sm text-gray-700 dark:text-gray-300">
+                        <span class="font-medium">${current.totalLabel}</span>: 
+                        <span class="text-lg font-extrabold text-secondary-blue dark:text-blue-400">${formatCurrency(record.total)}</span>
+                    </div>
+                    ${budgetDisplay}
+                    <details>
+                        <summary class="text-sm cursor-pointer text-gray-700 dark:text-gray-300">${current.pricesTitle} (${record.items.length})</summary>
+                        <ul class="mt-2 pl-4 border-t dark:border-gray-600 pt-2 space-y-1 text-sm list-disc list-inside">
+                            ${itemHtml}
+                        </ul>
+                    </details>
+                `;
+                historyList.appendChild(li);
+            });
+        }
+
+        // --- Event Handlers ---
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            localStorage.setItem('calculator_lang', currentLang);
+            updateText();
+        }
+
+        function toggleTheme() {
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem('calculator_theme', isDark ? 'dark' : 'light');
+            const icon = themeToggleBtn.querySelector('.theme-icon');
+            if (isDark) {
+                 icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0015.354 20.354z" />`;
+            } else {
+                 icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />`;
+            }
+            calculateTotal();
+        }
+
+        function saveAndCalculate() {
+            // Recalculate everything fresh
+            const priceInputs = document.querySelectorAll('[data-price-input]');
+            let total = 0;
+            priceInputs.forEach(input => {
+                const itemDiv = input.closest('.flex-col, .flex-row');
+                const quantityInput = itemDiv.querySelector('[data-quantity-input]');
+                total += (parseFloat(input.value) || 0) * (parseInt(quantityInput.value) || 0);
+            });
+
+            calculateTotal(); 
+            const budget = parseFloat(budgetAmountInput.value) || 0;
+            if (total > 0) {
+                 saveHistory(budget, total);
+            }
+        }
+
+        // --- Initialization ---
+        const storedLang = localStorage.getItem('calculator_lang');
+        const storedTheme = localStorage.getItem('calculator_theme');
+        if (storedLang) currentLang = storedLang;
+        if (storedTheme === 'dark') html.classList.add('dark');
+
+        updateText();
+        calculateTotal();
+
+        addItemBtn.addEventListener('click', () => addPriceInput());
+        calculateBtn.addEventListener('click', saveAndCalculate);
+        budgetAmountInput.addEventListener('input', calculateTotal); 
+        langToggleBtn.addEventListener('click', toggleLanguage);
+        themeToggleBtn.addEventListener('click', toggleTheme);
+        historyToggleBtn.addEventListener('click', () => { renderHistory(); historyModal.classList.remove('hidden'); });
+        closeHistoryBtn.addEventListener('click', () => historyModal.classList.add('hidden'));
+        clearHistoryBtn.addEventListener('click', () => { localStorage.removeItem(HISTORY_KEY); renderHistory(); });
+        historyModal.addEventListener('click', (e) => { if (e.target === historyModal) historyModal.classList.add('hidden'); });
+
+    </script>
+</body>
+</html>
